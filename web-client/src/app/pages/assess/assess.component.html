@@ -1,0 +1,96 @@
+<div class="container">
+  <h1>Разметка сарказма</h1>
+
+  @if (!authenticated()) {
+    <div class="panel">
+      <label for="email">Ваш email</label>
+      <div class="row">
+        <input
+          id="email"
+          type="email"
+          placeholder="you@example.com"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+        />
+        <button class="primary" type="button" (click)="login()" [disabled]="loading()">
+          Начать
+        </button>
+      </div>
+      <p class="muted">Пароль не нужен — по email выдаётся токен асессора на 12 часов.</p>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (authenticated()) {
+    @if (current(); as item) {
+      <div class="panel">
+        <div class="row" style="justify-content: space-between">
+          <span class="muted">
+            {{ item.sourceTitle }}
+            @if (item.season) { · сезон {{ item.season }} }
+            @if (item.episode) { · эпизод {{ item.episode }} }
+          </span>
+          <span class="muted">{{ progress() }}</span>
+        </div>
+
+        <app-chain-player [utterances]="item.utterances" />
+
+        <p class="muted">
+          Сначала звучит контекст, затем пауза 1.2 с и целевая реплика.
+        </p>
+
+        <label>Уверенность: {{ confidence() }} из 5</label>
+        <input
+          type="range"
+          min="1"
+          max="5"
+          step="1"
+          [ngModel]="confidence()"
+          (ngModelChange)="confidence.set(+$event)"
+        />
+
+        <div class="row" style="margin-top: 12px">
+          <button class="primary" type="button" (click)="answer(true)" [disabled]="loading()">
+            Сарказм
+          </button>
+          <button type="button" (click)="answer(false)" [disabled]="loading()">
+            Прямая речь
+          </button>
+        </div>
+      </div>
+    } @else if (items().length > 0) {
+      <div class="panel">
+        <h2>Батч пройден</h2>
+        <p class="muted">Можно взять следующую порцию.</p>
+        <button class="primary" type="button" (click)="startSession()" [disabled]="loading()">
+          Ещё {{ batchSize() }} фраз
+        </button>
+      </div>
+    } @else {
+      <div class="panel">
+        <label>Сколько фраз в батче?</label>
+        <div class="row">
+          @for (size of [10, 15, 20]; track size) {
+            <button
+              type="button"
+              [class.primary]="batchSize() === size"
+              (click)="batchSize.set(size)"
+            >
+              {{ size }}
+            </button>
+          }
+          <button class="primary" type="button" (click)="startSession()" [disabled]="loading()">
+            Начать сессию
+          </button>
+        </div>
+      </div>
+    }
+  }
+
+  @if (status()) {
+    <p class="muted">{{ status() }}</p>
+  }
+</div>

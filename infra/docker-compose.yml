@@ -1,0 +1,180 @@
+name: sarcasm-platform
+
+# День 1 паспорта: PostgreSQL, Redis, RabbitMQ, MinIO + Eureka.
+# Java-сервисы в dev-режиме запускаются из IntelliJ (быстрее, чем пересборка образа).
+# Профиль "app" поднимает их в контейнерах — для демо-стенда.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: sarcasm-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-sarcasm}
+      POSTGRES_USER: ${DB_USER:-sarcasm}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-sarcasm}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      # ГРАБЛИ: в postgres:18 PGDATA = /var/lib/postgresql/18/docker,
+      # поэтому том монтируется в /var/lib/postgresql, а не в .../data.
+      # Старый путь /var/lib/postgresql/data в 18-м образе просто игнорируется.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sarcasm} -d ${DB_NAME:-sarcasm}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    container_name: sarcasm-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: sarcasm-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-sarcasm}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-sarcasm}
+    ports:
+      - "${RABBIT_PORT:-5672}:5672"
+      - "${RABBIT_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: sarcasm-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+      # ГРАБЛИ: без этих двух переменных presigned URL подписываются под
+      # http://minio:9000, и браузер асессора такой адрес не резолвит.
+      MINIO_SERVER_URL: http://localhost:9000
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:9001
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: sarcasm-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - ./minio:/scripts:ro
+    entrypoint: ["/bin/sh", "/scripts/init-buckets.sh"]
+    restart: "no"
+
+  eureka:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        MODULE: discovery
+    container_name: sarcasm-eureka
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  # --- Профиль app: те же сервисы в контейнерах (демо-стенд) ---
+  core-service:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        MODULE: core-service
+    container_name: sarcasm-core
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      RABBIT_HOST: rabbitmq
+      MINIO_ENDPOINT: http://minio:9000
+      EUREKA_URL: http://eureka:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum!!}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+
+  gateway:
+    profiles: ["app"]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        MODULE: gateway
+    container_name: sarcasm-gateway
+    environment:
+      EUREKA_URL: http://eureka:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum!!}
+      CORS_ORIGINS: http://localhost:4200
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka:
+        condition: service_healthy
+
+  media-worker:
+    profiles: ["app"]
+    build:
+      context: ../media-worker
+    container_name: sarcasm-worker
+    environment:
+      RABBIT_URL: amqp://${RABBIT_USER:-sarcasm}:${RABBIT_PASSWORD:-sarcasm}@rabbitmq:5672/
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      CORE_BASE_URL: http://core-service:8081
+      WORK_DIR: /tmp/media-worker
+    ports:
+      - "8090:8090"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitmqdata:
+  miniodata:

@@ -1,0 +1,70 @@
+@startuml
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 5
+skinparam shadowing false
+
+entity "content_sources" as content_sources {
+  * id : BIGINT <<PK>>
+  --
+  * title : VARCHAR(128) <<UNIQUE>>
+  source_type : VARCHAR(64)
+  description : TEXT
+  created_at : TIMESTAMP
+}
+
+entity "dialogue_fragments" as dialogue_fragments {
+  * id : BIGINT <<PK>>
+  --
+  * source_id : BIGINT <<FK>>
+  season : INTEGER
+  episode : INTEGER
+  * status : VARCHAR(32)
+  * is_gold_standard : BOOLEAN
+  gold_label : BOOLEAN
+  annotations_count : INTEGER
+  weighted_score : NUMERIC(5,4)
+  total_weight : NUMERIC(8,4)
+  created_at : TIMESTAMP
+}
+
+entity "utterances" as utterances {
+  * id : BIGINT <<PK>>
+  --
+  * fragment_id : BIGINT <<FK>>
+  * order_index : INTEGER
+  * audio_minio_url : VARCHAR(512)
+  * is_target : BOOLEAN
+<<UNIQUE(fragment_id, order_index)>>
+}
+
+entity "users" as users {
+  * id : BIGINT <<PK>>
+  --
+  * email : VARCHAR(128) <<UNIQUE>>
+  password_hash : VARCHAR(255)
+  * role : VARCHAR(32)
+  * is_trusted : BOOLEAN
+  * is_onboarded : BOOLEAN
+  created_at : TIMESTAMP
+}
+
+entity "annotations" as annotations {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * fragment_id : BIGINT <<FK>>
+  * is_sarcasm : BOOLEAN
+  confidence : INTEGER
+  * is_valid : BOOLEAN
+  * created_at : TIMESTAMP
+  --
+  <<UNIQUE(user_id, fragment_id)>>
+}
+
+content_sources ||--o{ dialogue_fragments : "содержит"
+dialogue_fragments ||--|{ utterances : "содержит цепочку [-N..0]"
+dialogue_fragments ||--o{ annotations : "оценивается"
+users ||--o{ annotations : "выставляет"
+
+@enduml

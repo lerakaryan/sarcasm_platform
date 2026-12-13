@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      # В Spring Cloud Gateway 2025+/2026 свойства переехали под server.webflux.
+      # Старый путь spring.cloud.gateway.routes молча игнорируется.
+      server:
+        webflux:
+          routes:
+            - id: core-service
+              uri: lb://core-service
+              predicates:
+                - Path=/api/auth/**,/api/assessment/**,/api/admin/**
+              filters:
+                - StripPrefix=0
+            - id: media-worker
+              uri: lb://media-worker
+              predicates:
+                - Path=/media/**
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 30s
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-32-bytes-minimum!!}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

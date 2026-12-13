@@ -1,0 +1,88 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: core-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:sarcasm}
+    username: ${DB_USER:sarcasm}
+    password: ${DB_PASSWORD:sarcasm}
+    hikari:
+      maximum-pool-size: 20
+      pool-name: core-hikari
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # схемой владеет Flyway, Hibernate только проверяет
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 50
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:sarcasm}
+    password: ${RABBIT_PASSWORD:sarcasm}
+    listener:
+      simple:
+        prefetch: 10
+        default-requeue-rejected: false   # ошибки уходят в DLQ, а не крутятся вечно
+
+  servlet:
+    multipart:
+      max-file-size: 512MB
+      max-request-size: 512MB
+
+app:
+  jwt:
+    # минимум 32 байта, иначе приложение не стартует (см. InfrastructureConfig)
+    secret: ${JWT_SECRET:dev-only-secret-change-me-32-bytes-minimum!!}
+    issuer: sarcasm-platform
+    assessor-ttl: PT12H
+    admin-ttl: PT8H
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    raw-bucket: raw-uploads
+    segments-bucket: audio-segments
+    presign-ttl: PT15M
+  session:
+    default-batch-size: 10
+    gold-per-first-session: 2
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    ru.rvp.sarcasm: DEBUG
+    org.hibernate.SQL: INFO

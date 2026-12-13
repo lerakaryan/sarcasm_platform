@@ -1,0 +1,48 @@
+# --- Java / Maven ---
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# --- IntelliJ IDEA ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# --- VS Code ---
+.vscode/
+!.vscode/extensions.json
+
+# --- Node / Angular ---
+node_modules/
+dist/
+.angular/
+coverage/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# --- Env / secrets ---
+.env
+!.env.example
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Данные ---
+*.mp3
+*.mp4
+*.mkv
+*.wav
+!gold-standard/*.mp3

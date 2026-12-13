@@ -1,0 +1,86 @@
+<div class="container">
+  <h1>Админ-панель</h1>
+
+  @if (!authenticated()) {
+    <div class="panel">
+      <label for="admin-email">Почта</label>
+      <input
+        id="admin-email"
+        type="email"
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+      />
+
+      <label for="admin-password" style="margin-top: 12px">Пароль</label>
+      <input
+        id="admin-password"
+        type="password"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+      />
+
+      <div class="row" style="margin-top: 16px">
+        <button class="primary" type="button" (click)="login()" [disabled]="loading()">
+          Войти
+        </button>
+      </div>
+      <p class="muted">
+        Первого администратора создайте через POST /api/auth/admin/register.
+      </p>
+    </div>
+  } @else {
+    <div class="panel">
+      <h2>Загрузка медиа</h2>
+      <p class="muted">
+        Принимаются .mp4, .mkv, .mp3, .wav и ZIP-архивы. Пара «медиа + JSON»
+        сопоставляется по имени файла без расширения.
+      </p>
+      <input type="file" accept=".mp4,.mkv,.mp3,.wav,.zip" (change)="onFileSelected($event)" />
+      @if (notice()) {
+        <p class="muted">{{ notice() }}</p>
+      }
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content: space-between">
+        <h2>Фрагменты</h2>
+        <button type="button" (click)="refresh()" [disabled]="loading()">Обновить</button>
+      </div>
+
+      @if (rows().length === 0) {
+        <p class="muted">Пока пусто.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Источник</th>
+              <th>Сезон/эпизод</th>
+              <th>Статус</th>
+              <th>Gold</th>
+              <th>Оценок</th>
+              <th>Рейтинг</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td>{{ row.id }}</td>
+                <td>{{ row.source }}</td>
+                <td>{{ row.season ?? '—' }} / {{ row.episode ?? '—' }}</td>
+                <td>{{ row.status }}</td>
+                <td>{{ row.goldStandard ? 'да' : '—' }}</td>
+                <td>{{ row.annotationsCount }}</td>
+                <td>{{ row.weightedScore }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</div>
