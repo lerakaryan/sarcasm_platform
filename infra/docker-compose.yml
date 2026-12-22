@@ -78,19 +78,19 @@ services:
       timeout: 3s
       retries: 15
 
-  minio-init:
-    image: minio/mc:latest
-    container_name: sarcasm-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
-    volumes:
-      - ./minio:/scripts:ro
-    entrypoint: ["/bin/sh", "/scripts/init-buckets.sh"]
-    restart: "no"
+#  minio-init:
+#    image: minio/mc:latest
+#    container_name: sarcasm-minio-init
+#    depends_on:
+#      minio:
+#        condition: service_healthy
+#    environment:
+#      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+#      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+#    volumes:
+#      - ./minio:/scripts:ro
+#    entrypoint: ["/bin/sh", "/scripts/init-buckets.sh"]
+#    restart: "no"
 
   eureka:
     build:

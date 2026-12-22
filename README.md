@@ -32,25 +32,29 @@ cp .env.example .env
 docker compose up -d
 docker compose ps          # все healthy, minio-init завершился с exit 0
 ```
+minio-init закомментировала, далее в коде будут созданы бакеты, а блок init удален. 
 
 Поднимаются: `postgres:18-alpine` (5432), `redis:8-alpine` (6379),
 `rabbitmq:4-management` (5672 + UI 15672), `minio` (9000 API / 9001 консоль),
-`minio-init` (создаёт бакеты `raw-uploads`, `audio-segments`), `eureka` (8761).
+~~`minio-init` (создаёт бакеты `raw-uploads`, `audio-segments`)~~, `eureka` (8761).
 
 ### 2. Java-сервисы (IntelliJ)
 
 Импортировать корневой `pom.xml` как Maven-проект — IntelliJ подхватит три модуля.
 Запускать по порядку:
 
-1. `DiscoveryApplication` → http://localhost:8761
-2. `CoreServiceApplication` → Flyway накатит `V1__init.sql` и `V2__gold_standard.sql`
+~~1. `DiscoveryApplication`~~ → http://localhost:8761 уже запущен на докере. 
+Если понадобится менять код или дебажить сам discovery: Остановить контейнер (docker compose stop eureka) и запустить DiscoveryApplication из IntelliJ.
+2. `CoreServiceApplication` → Flyway накатит `202612151700__init.sql`
 3. `GatewayApplication` → http://localhost:8080
 
 ### 3. Python-воркер (VS Code)
 
 ```bash
 cd media-worker
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate # команда для линукса, для винды следующая строка
+python -m venv .venv 
+.\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 cp .env.example .env
 uvicorn app.main:app --reload --port 8090
@@ -96,5 +100,5 @@ curl -X POST http://localhost:8080/api/auth/assessor-token \
 
 - Реальная загрузка файлов из админки (сейчас в `AdminController` — заглушка с TODO)
 - Заполнение `gold-standard/` реальными mp3 (сейчас сиды ссылаются на несуществующие ключи)
-- Тесты Testcontainers на скоринг и на пайплайн нарезки
+- Тесты Testcontainers на скоринг и на пайплайн нарезки. При первичном запуске тестовые зависимости были закомментированы, чтобы запуск успешно отработал. Будут раскомментированы по мере надобности 
 - Dockerfile'ы gateway/core в профиле `app` compose-файла

@@ -86,3 +86,5 @@ logging:
   level:
     ru.rvp.sarcasm: DEBUG
     org.hibernate.SQL: INFO
+
+debug: true
