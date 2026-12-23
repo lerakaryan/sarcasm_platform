@@ -101,7 +101,12 @@ public class SessionService {
 
     private SessionItem toItem(DialogueFragment fragment) {
         List<UtteranceDto> utterances = fragment.getUtterances().stream()
-                .map(u -> new UtteranceDto(u.getOrderIndex(), storageService.presignedUrl(u.getAudioMinioUrl()), u.isTarget()))
+                .map(u -> new UtteranceDto(
+                        u.getOrderIndex(),
+                        storageService.presignedUrl(u.getAudioMinioUrl()),
+                        u.getStartTime(),
+                        u.getEndTime(),
+                        u.isTarget()))
                 .toList();
 
         return new SessionItem(

@@ -34,7 +34,7 @@ public class InternalFragmentController {
         this.fragmentRepository = fragmentRepository;
     }
 
-    public record Segment(int orderIndex, String objectKey, boolean target) {
+    public record Segment(int orderIndex, String objectKey, Double start, Double end, boolean target) {
     }
 
     public record FragmentReadyRequest(
@@ -50,6 +50,15 @@ public class InternalFragmentController {
         if (request.segments() == null || request.segments().isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
+        boolean validSegments = request.segments().stream().allMatch(segment ->
+                segment.start() != null
+                        && segment.end() != null
+                        && Double.isFinite(segment.start())
+                        && Double.isFinite(segment.end())
+                        && segment.end() > segment.start());
+        if (!validSegments) {
+            return ResponseEntity.badRequest().build();
+        }
 
         ContentSource source = sourceRepository.findByTitle(request.sourceTitle())
                 .orElseGet(() -> sourceRepository.save(
@@ -57,7 +66,8 @@ public class InternalFragmentController {
 
         DialogueFragment fragment = new DialogueFragment(source, request.season(), request.episode());
         request.segments().forEach(s ->
-                fragment.addUtterance(new Utterance(s.orderIndex(), s.objectKey(), s.target())));
+                fragment.addUtterance(new Utterance(
+                        s.orderIndex(), s.objectKey(), s.start(), s.end(), s.target())));
         fragment.setStatus(FragmentStatus.READY);
 
         DialogueFragment saved = fragmentRepository.save(fragment);

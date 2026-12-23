@@ -33,15 +33,24 @@ public class Utterance {
     @Column(name = "audio_minio_url", nullable = false, length = 512)
     private String audioMinioUrl;
 
+    @Column(name = "start_time", nullable = false)
+    private double startTime;
+
+    @Column(name = "end_time", nullable = false)
+    private double endTime;
+
     @Column(name = "is_target", nullable = false)
     private boolean target;
 
     protected Utterance() {
     }
 
-    public Utterance(int orderIndex, String audioMinioUrl, boolean target) {
+    public Utterance(int orderIndex, String audioMinioUrl, double startTime,
+                     double endTime, boolean target) {
         this.orderIndex = orderIndex;
         this.audioMinioUrl = audioMinioUrl;
+        this.startTime = startTime;
+        this.endTime = endTime;
         this.target = target;
     }
 
@@ -63,6 +72,14 @@ public class Utterance {
 
     public String getAudioMinioUrl() {
         return audioMinioUrl;
+    }
+
+    public double getStartTime() {
+        return startTime;
+    }
+
+    public double getEndTime() {
+        return endTime;
     }
 
     public boolean isTarget() {

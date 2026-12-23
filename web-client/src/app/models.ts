@@ -1,6 +1,8 @@
 export interface UtteranceDto {
   orderIndex: number;
   audioUrl: string;
+  start: number;
+  end: number;
   target: boolean;
 }
 

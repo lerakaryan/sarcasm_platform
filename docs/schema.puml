@@ -34,6 +34,8 @@ entity "utterances" as utterances {
   * fragment_id : BIGINT <<FK>>
   * order_index : INTEGER
   * audio_minio_url : VARCHAR(512)
+  * start_time : DOUBLE PRECISION
+  * end_time : DOUBLE PRECISION
   * is_target : BOOLEAN
 <<UNIQUE(fragment_id, order_index)>>
 }

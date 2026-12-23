@@ -73,10 +73,17 @@ async def _process_pair(task_id: str, pair: pipeline.Pair, source_title: str,
     assert pair.media is not None
 
     if pair.timings is not None:
-        timings = pipeline.parse_timings(pair.timings)
+        metadata = pipeline.parse_metadata(pair.timings)
+        timings = metadata.utterances
+        source_title = metadata.source_title
+        source_type = metadata.source_type or source_type
+        season = metadata.season
+        episode = metadata.episode
     else:
         # Нет JSON — весь файл становится одной целевой репликой без контекста.
         timings = [pipeline.Timings(start=0.0, end=media.probe_duration(pair.media))]
+        season = None
+        episode = None
 
     # Глубина контекста ограничена — клиент всё равно играет не больше двух реплик.
     keep = settings.max_context_depth + 1
@@ -94,13 +101,15 @@ async def _process_pair(task_id: str, pair: pipeline.Pair, source_title: str,
         segments.append({
             "orderIndex": order_index,
             "objectKey": object_key,
+            "start": timing.start,
+            "end": timing.end,
             "target": order_index == 0,
         })
 
     await notify_fragment_ready({
         "sourceTitle": source_title,
         "sourceType": source_type,
-        "season": None,
-        "episode": None,
+        "season": season,
+        "episode": episode,
         "segments": segments,
     })

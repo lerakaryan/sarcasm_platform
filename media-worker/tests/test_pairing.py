@@ -1,3 +1,5 @@
+import json
+
 from app import pipeline
 
 
@@ -31,3 +33,53 @@ def test_unsupported_extension_is_reported():
 def test_order_indexes_last_utterance_is_target():
     assert pipeline.assign_order_indexes(3, 2) == [-2, -1, 0]
     assert pipeline.assign_order_indexes(1, 2) == [0]
+
+
+def test_parse_metadata_reads_required_and_optional_fields(tmp_path):
+    path = tmp_path / "clip.json"
+    path.write_text(json.dumps({
+        "sourceTitle": "My Show",
+        "sourceType": "SERIES",
+        "season": 2,
+        "episode": 7,
+        "utterances": [
+            {"start": 12.5, "end": 15},
+            {"start": 16, "end": 18.25},
+        ],
+    }), encoding="utf-8")
+
+    metadata = pipeline.parse_metadata(path)
+
+    assert metadata.source_title == "My Show"
+    assert metadata.source_type == "SERIES"
+    assert metadata.season == 2
+    assert metadata.episode == 7
+    assert [(t.start, t.end) for t in metadata.utterances] == [(12.5, 15), (16, 18.25)]
+
+
+def test_parse_metadata_allows_optional_fields_to_be_omitted(tmp_path):
+    path = tmp_path / "clip.json"
+    path.write_text(json.dumps({
+        "sourceTitle": "Standalone",
+        "utterances": [{"start": 0, "end": 4}],
+    }), encoding="utf-8")
+
+    metadata = pipeline.parse_metadata(path)
+
+    assert metadata.source_type is None
+    assert metadata.season is None
+    assert metadata.episode is None
+
+
+def test_parse_metadata_requires_source_title(tmp_path):
+    path = tmp_path / "clip.json"
+    path.write_text(json.dumps({
+        "utterances": [{"start": 0, "end": 4}],
+    }), encoding="utf-8")
+
+    try:
+        pipeline.parse_metadata(path)
+    except ValueError as exc:
+        assert "sourceTitle" in str(exc)
+    else:
+        raise AssertionError("JSON без sourceTitle должен быть отклонён")
